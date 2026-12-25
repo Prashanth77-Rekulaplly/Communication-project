@@ -1,69 +1,115 @@
-import Image from "next/image";
+"use client";
+
+import Background from "@/components/layout/Background";
+import Navbar from "@/components/layout/Navbar";
+import BottomDock from "@/components/layout/BottomDock";
+import HeroTitle from "@/components/ui/HeroTitle";
+import MicrophoneButton from "@/components/microphone/MicrophoneButton";
+import VoiceWaveform from "@/components/waveform/VoiceWaveform";
+import YourSpeech from "@/components/feedback/YourSpeech";
+import AIFeedback from "@/components/feedback/AIFeedback";
+import ImprovedSentence from "@/components/feedback/ImprovedSentence";
+import LiveCoaching from "@/components/communication/LiveCoaching";
+import CommunicationScore from "@/components/score/CommunicationScore";
+import MotivationalQuote from "@/components/motivation/MotivationalQuote";
+import { useCommunication } from "@/context/CommunicationContext";
+import { useRouter } from "next/navigation";
+import { PRACTICE_MODES } from "@/types/practice";
 
 export default function Home() {
+  const { session, practiceSession, resetPracticeSession } = useCommunication();
+  const router = useRouter();
+  const isListening = session.status === "listening";
+  const isProcessing = session.status === "processing";
+  const isFeedback = session.status === "feedback_ready";
+  const isPracticeActive = practiceSession?.mode !== undefined && practiceSession !== null;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="relative min-h-screen">
+      <Background />
+      <Navbar />
+
+      <main className="relative z-10 mx-auto max-w-7xl px-4 pb-28 pt-28 sm:px-6 lg:px-8">
+        {/* Hero title */}
+        <div className="mb-8 text-center">
+          <HeroTitle />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+
+        {/* Practice prompt/mode badge */}
+        {isPracticeActive && practiceSession && (
+          <div className="mb-4 rounded-xl border border-cyan-400/30 bg-cyan-400/5 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-cyan-200">
+                  {PRACTICE_MODES.find((m) => m.mode === practiceSession.mode)?.title ?? "Practice"}
+                </h2>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                  {practiceSession.prompt}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button
+                onClick={resetPracticeSession}
+                className="rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs font-medium text-cyan-200 transition-all hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/50"
+              >
+                Try Again
+              </button>
+              <button
+                onClick={() => router.push("/practice")}
+                className="rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/30"
+              >
+                Change Mode
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Live Coaching section (Phase 3) */}
+        <div className="mb-6">
+          <LiveCoaching className="w-full" />
+        </div>
+
+        {/* Three-column main area */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_auto_1fr]">
+          {/* Left: Your Speech */}
+          <div className="order-2 lg:order-1">
+            <YourSpeech />
+          </div>
+
+          {/* Center: Microphone + Waveform */}
+          <div className="order-1 flex flex-col items-center gap-6 lg:order-2">
+            <MicrophoneButton />
+            <VoiceWaveform
+              active={isListening || isProcessing}
+              bars={28}
+              color={isProcessing ? "amber" : "cyan"}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          {/* Right: AI Feedback */}
+          <div className="order-3 lg:order-3">
+            <AIFeedback />
+          </div>
+        </div>
+
+        {/* Improved Sentence (only when feedback ready) */}
+        {isFeedback && (
+          <div className="mt-6">
+            <ImprovedSentence />
+          </div>
+        )}
+
+        {/* Bottom row: Score + Motivation */}
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_auto]">
+          <CommunicationScore />
+          <div className="lg:w-[320px]">
+            <MotivationalQuote />
+          </div>
         </div>
       </main>
+
+      <BottomDock />
     </div>
   );
 }
